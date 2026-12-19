@@ -1,2 +1,59 @@
-# uas-struktur-data-kelompok-1
-Proyek UAS Struktur Data – Sistem Navigasi Gedung Kampus menggunakan C++
+# Sistem Navigasi Gedung Kampus (Kelompok 01)
+
+Aplikasi CLI berbasis C++ untuk mencari lokasi gedung dan rute terpendek di lingkungan kampus dengan mengintegrasikan **Graph**, **Queue (Linked List)**, dan **Binary Search Tree (BST)**. Proyek ini disusun untuk UAS mata kuliah **Struktur Data (SI23110)**, Prodi S1 Sistem Informasi, Universitas Mega Buana Palopo[cite: 1, 6, 9].
+
+## Identitas Kelompok
+- Kelompok: Kelompok 01
+- Mata Kuliah: Struktur Data (SI23110)
+
+## Daftar Anggota dan Kontribusi
+| Anggota | Tugas teknis dan hasil kerja | Tugas laporan/presentasi |
+|---|---|---|
+| **Verlita Tri Evelyn (SI2512015)** | Membuat repository dan struktur folder; mengundang anggota sebagai collaborator dengan izin Write; menyepakati format data dan antarmuka modul; membuat `src/main.cpp`, menu CLI, dan pemuatan data; mengintegrasikan modul serta memastikan aplikasi dapat dikompilasi. | Halaman awal dan Bab I; mengoordinasikan penggabungan hasil. |
+| **Nurianti Sine (SI2512010)** | Mengimplementasikan Queue linked list sendiri di `include/queue.h` dan `src/queue.cpp`, termasuk `enqueue`, `dequeue`, `peek`, dan `isEmpty`; menangani kondisi Queue kosong dan menjelaskan kompleksitas operasinya. | Teori Queue/ADT, diagram Queue, dan penjelasan implementasinya. |
+| **Muh Farid Alfarizi Hasby (SI2512002)** | Mengimplementasikan Graph adjacency list dan BST indeks ID; menangani operasi lokasi/jalur; memastikan indeks BST dan simpul Graph tetap sinkron saat lokasi ditambah atau dihapus; menetapkan antarmuka modul bersama Anggota 1 dan 4. | Teori Graph/BST, alasan pemilihan struktur data, dan diagram struktur. |
+| **Jem’s Riches Fely (SI2512005)** | Mengimplementasikan BFS untuk rute terpendek dengan memakai Graph dan Queue; membuat Linear Search berdasarkan nama dan Merge Sort untuk daftar lokasi; menganalisis kompleksitas waktu/ruang dan membandingkan alternatif. | Teori searching/sorting, pseudocode, serta analisis kompleksitas dan perbandingan. |
+| **Agung Andi Panguriseng (SI2512013)** | Membuat validasi input; menyiapkan dan menjalankan minimal 10 skenario uji, termasuk kondisi batas dan input tidak valid; mencatat hasil aktual dan bukti pengujian. | Bab IV bagian pengujian/evaluasi, Bab V, daftar pustaka, lampiran, dan penyusunan bahan presentasi. |
+
+Setiap anggota menulis dan meninjau bagian laporan yang sesuai dengan modulnya. Semua anggota wajib memahami keseluruhan proyek, ikut presentasi dan tanya jawab, serta melaporkan penggunaan sumber eksternal atau AI secara transparan. Hasil pengujian hanya boleh diberi status lulus setelah benar-benar dijalankan.
+
+## Alur Kontribusi GitHub
+1. Pemilik repository mengundang semua anggota sebagai collaborator dengan izin **Write**. Repository public saja tidak otomatis memberi izin untuk push.
+2. Setiap anggota mengatur nama/email Git sesuai akun GitHub sendiri, lalu mengerjakan tugas pada branch masing-masing.
+3. Buat commit bermakna atas pekerjaan sendiri, push branch, lalu ajukan pull request ke `main`. Contoh:
+
+   ```bash
+   git switch -c feature/queue
+   git add include/queue.h src/queue.cpp
+   git commit -m "feat(queue): implement linked-list queue"
+   git push -u origin feature/queue
+   ```
+
+4. Tinjau dan gabungkan pull request dengan tetap menjaga atribusi. Jika tidak mendapat akses Write, gunakan fork dan pull request. Jangan berbagi akun atau membuat commit atas nama orang lain.
+
+## Fitur Aplikasi (Target Proyek)
+- Menampilkan daftar lokasi kampus terurut
+- Mencari lokasi berdasarkan ID (BST) atau nama
+- Mencari rute terpendek antar gedung (BFS)
+- Menambah lokasi baru dan jalur penghubung
+- Validasi input tidak valid dan kondisi batas
+
+Status kerangka saat ini: pemuatan dan penampilan data lokasi awal sudah disiapkan. Fitur pencarian, rute, dan perubahan lokasi/jalur menunggu integrasi modul terkait.
+
+Data awal disimpan di `data/lokasi.txt`, satu lokasi per baris dengan format `ID|Nama`, misalnya `101|Gerbang Utama`. ID harus positif dan unik.
+
+## Struktur Data & Algoritma
+- **Struktur Data:** Queue (Linked List), Graph (Adjacency List), Binary Search Tree (BST)[cite: 4, 9]
+- **Algoritma:** BFS untuk rute, pencarian ID menggunakan BST, Linear Search untuk nama, dan Merge Sort untuk pengurutan.
+
+## Persyaratan Perangkat Lunak
+- Compiler C++ (misalnya `g++` / MinGW / MSYS2 UCRT64)
+- Git
+
+## Cara Kompilasi dan Menjalankan
+Jalankan perintah dari direktori utama repository:
+
+```bash
+g++ -std=c++17 -Iinclude src/*.cpp -o navigasi_kampus
+./navigasi_kampus
+```

@@ -1,0 +1,5 @@
+101|Gerbang Utama
+102|Rektorat
+103|Perpustakaan
+104|FIKOM
+105|Laboratorium Komputer
