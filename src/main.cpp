@@ -6,6 +6,7 @@
 #include <iostream>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -59,6 +60,17 @@ bool readPositiveId(const std::string& prompt, int& id) {
         return false;
     }
     return true;
+}
+
+std::string trimWhitespace(const std::string& value) {
+    const std::string whitespace = " \t\r\n";
+    const std::size_t first = value.find_first_not_of(whitespace);
+    if (first == std::string::npos) {
+        return "";
+    }
+
+    const std::size_t last = value.find_last_not_of(whitespace);
+    return value.substr(first, last - first + 1);
 }
 
 void searchLocationById(const CampusManager& manager) {
@@ -170,7 +182,42 @@ void addPath(CampusManager& manager) {
     std::cout << "Jalur berhasil ditambahkan untuk sesi ini.\n";
 }
 
+void addLocation(
+    CampusManager& manager,
+    std::vector<Location>& locations
+) {
+    int id = 0;
+    if (!readPositiveId("Masukkan ID lokasi baru: ", id)) {
+        return;
+    }
+
+    std::cout << "Masukkan nama lokasi baru: ";
+    std::string name;
+    if (!std::getline(std::cin, name)) {
+        return;
+    }
+    name = trimWhitespace(name);
+    if (name.empty()) {
+        std::cout << "Nama lokasi tidak boleh kosong.\n";
+        return;
+    }
+    if (name.find('|') != std::string::npos) {
+        std::cout << "Nama lokasi tidak boleh mengandung karakter '|'.\n";
+        return;
+    }
+
+    locations.reserve(locations.size() + 1);
+    if (!manager.addLocation({id, name})) {
+        std::cout << "Lokasi tidak valid atau ID tersebut sudah digunakan.\n";
+        return;
+    }
+    locations.push_back({id, std::move(name)});
+    std::cout << "Lokasi berhasil ditambahkan untuk sesi ini.\n";
+}
+
+}
 }  // namespace
+
 
 int main() {
     std::vector<Location> locations;
@@ -192,6 +239,7 @@ int main() {
                   << "4. Cari rute terpendek (BFS)\n"
                   << "5. Urutkan lokasi berdasarkan nama (Merge Sort)\n"
                   << "6. Tambah jalur antar lokasi\n"
+                  << "7. Tambah lokasi baru\n"
                   << "0. Keluar\n"
                   << "Pilih menu: ";
 
@@ -226,6 +274,9 @@ int main() {
                 break;
             case 6:
                 addPath(manager);
+                break;
+            case 7:
+                addLocation(manager, locations);
                 break;
             default:
                 std::cout << "Pilihan menu tidak tersedia.\n";
