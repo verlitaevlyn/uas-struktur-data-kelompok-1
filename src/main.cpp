@@ -1,4 +1,4 @@
-#include "data_loader.h"
+﻿#include "data_loader.h"
 
 #include <charconv>
 #include <iostream>
@@ -22,6 +22,23 @@ bool parseMenuChoice(const std::string& text, int& choice) {
     return result.ec == std::errc{} && result.ptr == end;
 }
 
+bool isValidNonEmptyText(const std::string& text) {
+    const std::string whitespace = " \t\r\n";
+    return text.find_first_not_of(whitespace) != std::string::npos;
+}
+
+bool parseIntInRange(const std::string& text, int minVal, int maxVal, int& value) {
+    int parsed = 0;
+    if (!parseMenuChoice(text, parsed)) {
+        return false;
+    }
+    if (parsed < minVal || parsed > maxVal) {
+        return false;
+    }
+    value = parsed;
+    return true;
+}
+
 void printLocations(const std::vector<Location>& locations) {
     if (locations.empty()) {
         std::cout << "Belum ada data lokasi.\n";
@@ -33,7 +50,7 @@ void printLocations(const std::vector<Location>& locations) {
     }
 }
 
-}
+}  // namespace
 
 int main() {
     std::vector<Location> locations;
@@ -60,8 +77,8 @@ int main() {
         }
 
         int choice = -1;
-        if (!parseMenuChoice(input, choice)) {
-            std::cout << "Pilihan harus berupa angka menu.\n";
+        if (!parseIntInRange(input, 0, 4, choice)) {
+            std::cout << "Masukkan angka menu antara 0 sampai 4.\n";
             continue;
         }
 
