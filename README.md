@@ -64,6 +64,39 @@ BFS menggunakan `visited`, `parent`, dan Queue untuk mencatat simpul yang telah 
 - **Linear Search dan Binary Search:** Linear Search tidak mensyaratkan data terurut dan cocok untuk daftar kecil atau pencarian sesekali. Binary Search membutuhkan data terurut; pencariannya O(log n), tetapi mengurutkan daftar terlebih dahulu membutuhkan O(n log n).
 - **Merge Sort dan Insertion Sort:** Merge Sort memberikan waktu O(n log n) pada semua kasus dengan ruang tambahan O(n). Insertion Sort menggunakan ruang O(1), sederhana untuk daftar kecil atau hampir terurut, tetapi waktu rata-rata dan terburuknya O(n²).
 
+## Skenario dan Hasil Pengujian
+
+Jalankan skenario otomatis dari direktori utama repository:
+
+```bash
+g++ -std=c++17 -Wall -Wextra -pedantic -Iinclude tests/test_scenarios.cpp src/algoritma.cpp src/data_loader.cpp src/graph.cpp src/queue.cpp src/bst.cpp src/campus_manager.cpp -o scenario-tests
+./scenario-tests
+```
+
+Di PowerShell Windows, jalankan hasil kompilasi dengan `.\scenario-tests.exe`. Jangan masukkan executable hasil tes ke commit.
+
+| No. | Skenario | Hasil aktual |
+|---:|---|---|
+| 1 | Memuat data lokasi proyek | Lulus |
+| 2 | Menangani spasi, baris kosong, dan komentar | Lulus |
+| 3 | Menolak record tanpa pemisah `|` | Lulus |
+| 4 | Menolak record dengan pemisah `|` berlebih | Lulus |
+| 5 | Menolak ID nol | Lulus |
+| 6 | Menolak ID negatif | Lulus |
+| 7 | Menolak ID duplikat | Lulus |
+| 8 | Menolak nama lokasi kosong | Lulus |
+| 9 | Mempertahankan data lama jika pemuatan gagal | Lulus |
+| 10 | Linear Search tidak membedakan kapital | Lulus |
+| 11 | Linear Search menangani nama yang tidak ditemukan | Lulus |
+| 12 | Merge Sort menjaga ID dan kestabilan urutan | Lulus |
+| 13 | Merge Sort menangani daftar kosong dan satu elemen | Lulus |
+| 14 | BFS memilih rute terpendek | Lulus |
+| 15 | BFS menangani lokasi awal sama dengan tujuan | Lulus |
+| 16 | BFS menangani lokasi yang tidak terhubung | Lulus |
+| 17 | BFS menolak ID lokasi yang tidak dikenal | Lulus |
+
+Hasil eksekusi otomatis: **17 lulus, 0 gagal**. Smoke test CLI tambahan juga lulus untuk input menu nonangka/tidak tersedia, ID nol/tidak dikenal, nama tidak ditemukan, jalur ke lokasi yang sama/tidak dikenal, jalur duplikat, serta rute BFS setelah jalur valid ditambahkan.
+
 ## Persyaratan Perangkat Lunak
 - Compiler C++ (misalnya `g++` / MinGW / MSYS2 UCRT64)
 - Git
