@@ -108,3 +108,11 @@ Jalankan perintah dari direktori utama repository:
 g++ -std=c++17 -Iinclude src/*.cpp -o navigasi_kampus
 ./navigasi_kampus
 ```
+
+Di VS Code, pilih konfigurasi **Run Navigasi Kampus** pada menu **Run and Debug**, lalu tekan `F5`. Gunakan `Ctrl+Shift+B` jika hanya ingin mengompilasi. Konfigurasi ini memakai compiler MSYS2 UCRT64 di `C:\msys64\ucrt64\bin`.
+
+Di PowerShell Windows, jalankan hasil kompilasi dengan:
+
+```powershell
+.\navigasi_kampus.exe
+```

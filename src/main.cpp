@@ -1,10 +1,6 @@
-<<<<<<< HEAD
-﻿#include "data_loader.h"
-=======
 #include "algoritma.h"
 #include "campus_manager.h"
 #include "data_loader.h"
->>>>>>> origin/main
 
 #include <charconv>
 #include <iostream>
@@ -26,11 +22,6 @@ bool parseMenuChoice(const std::string& text, int& choice) {
     const char* end = text.data() + last + 1;
     const auto result = std::from_chars(begin, end, choice);
     return result.ec == std::errc{} && result.ptr == end;
-}
-
-bool isValidNonEmptyText(const std::string& text) {
-    const std::string whitespace = " \t\r\n";
-    return text.find_first_not_of(whitespace) != std::string::npos;
 }
 
 bool parseIntInRange(const std::string& text, int minVal, int maxVal, int& value) {
@@ -56,9 +47,6 @@ void printLocations(const std::vector<Location>& locations) {
     }
 }
 
-<<<<<<< HEAD
-}  // namespace
-=======
 bool readPositiveId(const std::string& prompt, int& id) {
     std::cout << prompt;
     std::string input;
@@ -182,8 +170,7 @@ void addPath(CampusManager& manager) {
     std::cout << "Jalur berhasil ditambahkan untuk sesi ini.\n";
 }
 
-}
->>>>>>> origin/main
+}  // namespace
 
 int main() {
     std::vector<Location> locations;
@@ -214,8 +201,8 @@ int main() {
         }
 
         int choice = -1;
-        if (!parseIntInRange(input, 0, 4, choice)) {
-            std::cout << "Masukkan angka menu antara 0 sampai 4.\n";
+        if (!parseIntInRange(input, 0, 6, choice)) {
+            std::cout << "Masukkan angka menu antara 0 sampai 6.\n";
             continue;
         }
 
