@@ -123,3 +123,10 @@ g++ -std=c++17 -Wall -Wextra -pedantic -Iinclude src\main.cpp src\algoritma.cpp 
 ## Dokumen Pengumpulan
 
 Draf laporan Word yang masih perlu ditinjau tersedia di [docs/Laporan_Proyek.docx](docs/Laporan_Proyek.docx). Isi bagian bertanda `[ISI]`, tambahkan screenshot asli, verifikasi kontribusi dan referensi, lalu ekspor versi final ke PDF sesuai modul. Bahan presentasi dan screenshot aplikasi belum disertakan dalam repository ini.
+Di VS Code, pilih konfigurasi **Run Navigasi Kampus** pada menu **Run and Debug**, lalu tekan `F5`. Gunakan `Ctrl+Shift+B` jika hanya ingin mengompilasi. Konfigurasi ini memakai compiler MSYS2 UCRT64 di `C:\msys64\ucrt64\bin`.
+
+Di PowerShell Windows, jalankan hasil kompilasi dengan:
+
+```powershell
+.\navigasi_kampus.exe
+```

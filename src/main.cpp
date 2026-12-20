@@ -25,6 +25,18 @@ bool parseMenuChoice(const std::string& text, int& choice) {
     return result.ec == std::errc{} && result.ptr == end;
 }
 
+bool parseIntInRange(const std::string& text, int minVal, int maxVal, int& value) {
+    int parsed = 0;
+    if (!parseMenuChoice(text, parsed)) {
+        return false;
+    }
+    if (parsed < minVal || parsed > maxVal) {
+        return false;
+    }
+    value = parsed;
+    return true;
+}
+
 void printLocations(const std::vector<Location>& locations) {
     if (locations.empty()) {
         std::cout << "Belum ada data lokasi.\n";
@@ -204,6 +216,8 @@ void addLocation(
 }
 
 }
+}  // namespace
+
 
 int main() {
     std::vector<Location> locations;
@@ -235,8 +249,8 @@ int main() {
         }
 
         int choice = -1;
-        if (!parseMenuChoice(input, choice)) {
-            std::cout << "Pilihan harus berupa angka menu.\n";
+        if (!parseIntInRange(input, 0, 6, choice)) {
+            std::cout << "Masukkan angka menu antara 0 sampai 6.\n";
             continue;
         }
 

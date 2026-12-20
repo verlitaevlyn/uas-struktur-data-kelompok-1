@@ -11,51 +11,60 @@
 
 namespace {
 
-std::string lowercase(std::string text) {
-    for (char& character : text) {
+std::string lowercase(const std::string& value) {
+    std::string result = value;
+    for (char& character : result) {
         character = static_cast<char>(
             std::tolower(static_cast<unsigned char>(character))
         );
     }
-    return text;
+    return result;
+}
+
+std::string trim(const std::string& value) {
+    const std::string whitespace = " \t\r\n";
+    const std::size_t first = value.find_first_not_of(whitespace);
+    if (first == std::string::npos) {
+        return "";
+    }
+    const std::size_t last = value.find_last_not_of(whitespace);
+    return value.substr(first, last - first + 1);
 }
 
 void mergeSortRange(
     std::vector<Location>& locations,
     std::vector<Location>& buffer,
-    std::size_t first,
-    std::size_t last
+    std::size_t begin,
+    std::size_t end
 ) {
-    if (last - first < 2) {
+    if (end - begin < 2) {
         return;
     }
 
-    const std::size_t middle = first + (last - first) / 2;
-    mergeSortRange(locations, buffer, first, middle);
-    mergeSortRange(locations, buffer, middle, last);
+    const std::size_t middle = begin + (end - begin) / 2;
+    mergeSortRange(locations, buffer, begin, middle);
+    mergeSortRange(locations, buffer, middle, end);
 
-    for (std::size_t index = first; index < last; ++index) {
-        buffer[index] = locations[index];
-    }
-
-    std::size_t left = first;
+    std::size_t left = begin;
     std::size_t right = middle;
-    std::size_t output = first;
+    std::size_t output = begin;
 
-    while (left < middle && right < last) {
-        if (lowercase(buffer[left].name) <= lowercase(buffer[right].name)) {
-            locations[output++] = buffer[left++];
+    while (left < middle && right < end) {
+        if (lowercase(locations[left].name) <= lowercase(locations[right].name)) {
+            buffer[output++] = locations[left++];
         } else {
-            locations[output++] = buffer[right++];
+            buffer[output++] = locations[right++];
         }
     }
-
     while (left < middle) {
-        locations[output++] = buffer[left++];
+        buffer[output++] = locations[left++];
+    }
+    while (right < end) {
+        buffer[output++] = locations[right++];
     }
 
-    while (right < last) {
-        locations[output++] = buffer[right++];
+    for (std::size_t index = begin; index < end; ++index) {
+        locations[index] = buffer[index];
     }
 }
 
@@ -73,56 +82,61 @@ RouteSearchResult findShortestRoute(
     if (!graph.hasLocation(startId) || !graph.hasLocation(destinationId)) {
         return RouteSearchResult::invalidLocation;
     }
+    if (startId == destinationId) {
+        route.push_back(startId);
+        return RouteSearchResult::found;
+    }
 
+    Queue pending;
     std::unordered_set<int> visited;
     std::unordered_map<int, int> parent;
-    Queue frontier;
-
     visited.insert(startId);
-    if (!frontier.enqueue(startId)) {
+    parent.emplace(startId, -1);
+    if (!pending.enqueue(startId)) {
         return RouteSearchResult::queueFailure;
     }
 
-    while (!frontier.isEmpty()) {
-        int currentId = 0;
-        if (!frontier.dequeue(currentId)) {
+    bool found = false;
+    int current = 0;
+    while (!pending.isEmpty()) {
+        if (!pending.dequeue(current)) {
             return RouteSearchResult::queueFailure;
         }
-
-        if (currentId == destinationId) {
+        if (current == destinationId) {
+            found = true;
             break;
         }
 
-        const std::vector<int>* neighbors = graph.getNeighbors(currentId);
+        const std::vector<int>* neighbors = graph.getNeighbors(current);
         if (neighbors == nullptr) {
             return RouteSearchResult::inconsistentGraph;
         }
-
-        for (int neighborId : *neighbors) {
-            if (visited.insert(neighborId).second) {
-                parent.emplace(neighborId, currentId);
-                if (!frontier.enqueue(neighborId)) {
+        for (const int neighbor : *neighbors) {
+            if (!graph.hasLocation(neighbor)) {
+                return RouteSearchResult::inconsistentGraph;
+            }
+            if (visited.insert(neighbor).second) {
+                parent.emplace(neighbor, current);
+                if (!pending.enqueue(neighbor)) {
                     return RouteSearchResult::queueFailure;
                 }
             }
         }
     }
 
-    if (visited.find(destinationId) == visited.end()) {
+    if (!found) {
         return RouteSearchResult::noRoute;
     }
 
     std::vector<int> reversedRoute;
-    int currentId = destinationId;
-    while (currentId != startId) {
-        reversedRoute.push_back(currentId);
-        const auto parentIt = parent.find(currentId);
-        if (parentIt == parent.end()) {
+    for (int locationId = destinationId; locationId != -1;) {
+        reversedRoute.push_back(locationId);
+        const auto previous = parent.find(locationId);
+        if (previous == parent.end()) {
             return RouteSearchResult::inconsistentGraph;
         }
-        currentId = parentIt->second;
+        locationId = previous->second;
     }
-    reversedRoute.push_back(startId);
 
     std::reverse(reversedRoute.begin(), reversedRoute.end());
     route.swap(reversedRoute);
@@ -133,9 +147,13 @@ const Location* linearSearchByName(
     const std::vector<Location>& locations,
     const std::string& name
 ) {
-    const std::string target = lowercase(name);
+    const std::string query = lowercase(trim(name));
+    if (query.empty()) {
+        return nullptr;
+    }
+
     for (const Location& location : locations) {
-        if (lowercase(location.name) == target) {
+        if (lowercase(location.name).find(query) != std::string::npos) {
             return &location;
         }
     }
@@ -147,7 +165,7 @@ void mergeSortLocations(std::vector<Location>& locations) {
         return;
     }
 
-    std::vector<Location> buffer = locations;
+    std::vector<Location> buffer(locations.size());
     mergeSortRange(locations, buffer, 0, locations.size());
 }
 
