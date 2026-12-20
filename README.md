@@ -38,13 +38,31 @@ Setiap anggota menulis dan meninjau bagian laporan yang sesuai dengan modulnya. 
 - Menambah lokasi baru dan jalur penghubung
 - Validasi input tidak valid dan kondisi batas
 
-Status kerangka saat ini: pemuatan dan penampilan data lokasi awal sudah disiapkan. Fitur pencarian, rute, dan perubahan lokasi/jalur menunggu integrasi modul terkait.
+Status saat ini: CLI memuat dan menampilkan data lokasi, mencari lokasi berdasarkan ID (BST) atau nama (Linear Search), mencari rute terpendek pada Graph tidak berbobot menggunakan Queue, dan mengurutkan lokasi berdasarkan nama (Merge Sort). Jalur dapat ditambahkan dari menu dan hanya berlaku selama sesi berjalan; data jalur belum disimpan. Penambahan atau penghapusan lokasi masih menunggu integrasi.
 
 Data awal disimpan di `data/lokasi.txt`, satu lokasi per baris dengan format `ID|Nama`, misalnya `101|Gerbang Utama`. ID harus positif dan unik.
 
 ## Struktur Data & Algoritma
 - **Struktur Data:** Queue (Linked List), Graph (Adjacency List), Binary Search Tree (BST)[cite: 4, 9]
 - **Algoritma:** BFS untuk rute, pencarian ID menggunakan BST, Linear Search untuk nama, dan Merge Sort untuk pengurutan.
+
+### Analisis Kompleksitas
+
+Misalkan `V` adalah jumlah lokasi, `E` jumlah jalur, dan `n` jumlah lokasi yang dicari atau diurutkan. Analisis string menganggap panjang nama dibatasi.
+
+| Algoritma | Waktu terbaik | Waktu rata-rata | Waktu terburuk | Ruang tambahan |
+|---|---:|---:|---:|---:|
+| BFS pada adjacency list | O(1) untuk lokasi awal sama dengan tujuan | O(V + E) | O(V + E) | O(V) |
+| Linear Search nama | O(1) | O(n) | O(n) | O(1), di luar string sementara |
+| Merge Sort lokasi | O(n log n) | O(n log n) | O(n log n) | O(n) |
+
+BFS menggunakan `visited`, `parent`, dan Queue untuk mencatat simpul yang telah ditemukan dan membangun kembali rute. Penyimpanan Graph sendiri membutuhkan O(V + E), terpisah dari ruang tambahan BFS. Linear Search membandingkan nama satu per satu; pada implementasi ini perbandingan tidak membedakan huruf besar/kecil. Merge Sort memakai buffer tambahan dan mempertahankan ID pada setiap `Location` saat mengurutkan berdasarkan nama.
+
+### Perbandingan Alternatif
+
+- **BFS dan Dijkstra:** BFS menemukan rute dengan jumlah sisi paling sedikit pada Graph tidak berbobot. Jika jalur memiliki bobot atau biaya, gunakan Dijkstra (untuk bobot nonnegatif).
+- **Linear Search dan Binary Search:** Linear Search tidak mensyaratkan data terurut dan cocok untuk daftar kecil atau pencarian sesekali. Binary Search membutuhkan data terurut; pencariannya O(log n), tetapi mengurutkan daftar terlebih dahulu membutuhkan O(n log n).
+- **Merge Sort dan Insertion Sort:** Merge Sort memberikan waktu O(n log n) pada semua kasus dengan ruang tambahan O(n). Insertion Sort menggunakan ruang O(1), sederhana untuk daftar kecil atau hampir terurut, tetapi waktu rata-rata dan terburuknya O(n²).
 
 ## Persyaratan Perangkat Lunak
 - Compiler C++ (misalnya `g++` / MinGW / MSYS2 UCRT64)
