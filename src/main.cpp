@@ -1,4 +1,10 @@
+<<<<<<< HEAD
 ﻿#include "data_loader.h"
+=======
+#include "algoritma.h"
+#include "campus_manager.h"
+#include "data_loader.h"
+>>>>>>> origin/main
 
 #include <charconv>
 #include <iostream>
@@ -50,7 +56,134 @@ void printLocations(const std::vector<Location>& locations) {
     }
 }
 
+<<<<<<< HEAD
 }  // namespace
+=======
+bool readPositiveId(const std::string& prompt, int& id) {
+    std::cout << prompt;
+    std::string input;
+    if (!std::getline(std::cin, input)) {
+        return false;
+    }
+
+    if (!parseMenuChoice(input, id) || id <= 0) {
+        std::cout << "ID harus berupa bilangan bulat positif.\n";
+        return false;
+    }
+    return true;
+}
+
+void searchLocationById(const CampusManager& manager) {
+    int id = 0;
+    if (!readPositiveId("Masukkan ID lokasi: ", id)) {
+        return;
+    }
+
+    const Location* location = manager.findLocationById(id);
+    if (location == nullptr) {
+        std::cout << "Lokasi dengan ID tersebut tidak ditemukan.\n";
+        return;
+    }
+    std::cout << '[' << location->id << "] " << location->name << '\n';
+}
+
+void searchLocationByName(const std::vector<Location>& locations) {
+    std::cout << "Masukkan nama lokasi: ";
+    std::string name;
+    if (!std::getline(std::cin, name)) {
+        return;
+    }
+
+    const Location* location =
+        campus_algorithms::linearSearchByName(locations, name);
+    if (location == nullptr) {
+        std::cout << "Lokasi tidak ditemukan.\n";
+        return;
+    }
+    std::cout << '[' << location->id << "] " << location->name << '\n';
+}
+
+void findAndPrintRoute(const CampusManager& manager) {
+    int startId = 0;
+    int destinationId = 0;
+    if (!readPositiveId("Masukkan ID lokasi awal: ", startId) ||
+        !readPositiveId("Masukkan ID lokasi tujuan: ", destinationId)) {
+        return;
+    }
+
+    std::vector<int> route;
+    const campus_algorithms::RouteSearchResult result =
+        campus_algorithms::findShortestRoute(
+            manager.graph(),
+            startId,
+            destinationId,
+            route
+        );
+
+    if (result == campus_algorithms::RouteSearchResult::invalidLocation) {
+        std::cout << "ID awal atau tujuan tidak terdaftar.\n";
+        return;
+    }
+    if (result == campus_algorithms::RouteSearchResult::noRoute) {
+        std::cout << "Rute tidak ditemukan. Tambahkan jalur terlebih dahulu.\n";
+        return;
+    }
+    if (result == campus_algorithms::RouteSearchResult::queueFailure) {
+        std::cerr << "Queue gagal memproses pencarian rute.\n";
+        return;
+    }
+    if (result == campus_algorithms::RouteSearchResult::inconsistentGraph) {
+        std::cerr << "Data Graph tidak konsisten dengan daftar lokasi.\n";
+        return;
+    }
+
+    std::cout << "Rute terpendek: ";
+    for (std::size_t index = 0; index < route.size(); ++index) {
+        const Location* location = manager.findLocationById(route[index]);
+        if (location == nullptr) {
+            std::cerr << "\nData lokasi untuk rute tidak ditemukan.\n";
+            return;
+        }
+        if (index > 0) {
+            std::cout << " -> ";
+        }
+        std::cout << location->name;
+    }
+    std::cout << "\nJumlah sisi: " << route.size() - 1 << '\n';
+}
+
+void printLocationsSorted(const std::vector<Location>& locations) {
+    std::vector<Location> sortedLocations = locations;
+    campus_algorithms::mergeSortLocations(sortedLocations);
+    printLocations(sortedLocations);
+}
+
+void addPath(CampusManager& manager) {
+    int firstId = 0;
+    int secondId = 0;
+    if (!readPositiveId("Masukkan ID lokasi pertama: ", firstId) ||
+        !readPositiveId("Masukkan ID lokasi kedua: ", secondId)) {
+        return;
+    }
+
+    if (manager.findLocationById(firstId) == nullptr ||
+        manager.findLocationById(secondId) == nullptr) {
+        std::cout << "Kedua ID harus terdaftar sebagai lokasi.\n";
+        return;
+    }
+    if (firstId == secondId) {
+        std::cout << "Jalur harus menghubungkan dua lokasi berbeda.\n";
+        return;
+    }
+    if (!manager.addPath(firstId, secondId)) {
+        std::cout << "Jalur tersebut sudah ada atau tidak valid.\n";
+        return;
+    }
+    std::cout << "Jalur berhasil ditambahkan untuk sesi ini.\n";
+}
+
+}
+>>>>>>> origin/main
 
 int main() {
     std::vector<Location> locations;
@@ -59,15 +192,19 @@ int main() {
         std::cerr << "Gagal memuat data lokasi: " << errorMessage << '\n';
         return 1;
     }
+    CampusManager manager;
+    manager.buildFromLocations(locations);
 
     std::cout << "=== SISTEM NAVIGASI GEDUNG KAMPUS (KELOMPOK 01) ===\n";
     std::cout << locations.size() << " lokasi berhasil dimuat.\n";
 
     while (true) {
-        std::cout << "\n1. Tampilkan data lokasi awal\n"
-                  << "2. Cari lokasi berdasarkan ID (belum terintegrasi)\n"
-                  << "3. Cari rute terpendek/BFS (belum terintegrasi)\n"
-                  << "4. Tambah lokasi atau jalur (belum terintegrasi)\n"
+        std::cout << "\n1. Tampilkan data lokasi\n"
+                  << "2. Cari lokasi berdasarkan ID\n"
+                  << "3. Cari lokasi berdasarkan nama\n"
+                  << "4. Cari rute terpendek (BFS)\n"
+                  << "5. Urutkan lokasi berdasarkan nama (Merge Sort)\n"
+                  << "6. Tambah jalur antar lokasi\n"
                   << "0. Keluar\n"
                   << "Pilih menu: ";
 
@@ -89,9 +226,19 @@ int main() {
                 printLocations(locations);
                 break;
             case 2:
+                searchLocationById(manager);
+                break;
             case 3:
+                searchLocationByName(locations);
+                break;
             case 4:
-                std::cout << "Fitur ini menunggu integrasi modul anggota terkait.\n";
+                findAndPrintRoute(manager);
+                break;
+            case 5:
+                printLocationsSorted(locations);
+                break;
+            case 6:
+                addPath(manager);
                 break;
             default:
                 std::cout << "Pilihan menu tidak tersedia.\n";

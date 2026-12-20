@@ -1,404 +1,461 @@
+#include <algorithm>      // Menyediakan std::find dan std::reverse
+#include <cctype>         // Menyediakan std::isspace, std::isdigit, std::tolower
+#include <filesystem>     // Mengelola path file dan folder (C++17 std::filesystem)
+#include <fstream>        // Membaca dan menulis file teks (std::ifstream / std::ofstream)
+#include <iostream>       // Input/output standar di terminal (std::cin / std::cout)
+#include <queue>          // Struktur data antrean (FIFO) untuk algoritma BFS
+#include <string>         // Tipe data string dan manipulasi teks
+#include <unordered_map>  // Hash map untuk akses cepat berdasarkan ID & adjacency list graph
+#include <unordered_set>  // Himpunan unik untuk melacak simpul yang sudah dikunjungi (visited)
+#include <vector>         // Array dinamis untuk daftar lokasi dan daftar tetangga simpul
 
-#include <iostream>
-#include <vector>
-#include <queue>
-#include <algorithm>
-#include <string>
-#include <cctype>
-#include <limits>
+namespace fs = std::filesystem;
 
-using namespace std;
-
-// DATA LOKASI
-
-vector<string> lokasi = {
-    "Gerbang",
-    "Perpustakaan",
-    "Kantin",
-    "Laboratorium",
-    "Aula",
-    "Parkiran"
+// Merepresentasikan satu entitas gedung/lokasi kampus
+struct Lokasi {
+    int id;               // ID unik lokasi (bilangan bulat positif)
+    std::string nama;     // Nama gedung/lokasi
 };
 
-string hurufKecil(string teks) {
-    for (char &c : teks) {
-        c = tolower(static_cast<unsigned char>(c));
-    }
-    return teks;
-}
+// Kelas utama yang mengelola data lokasi, file penyimpanan, graf, dan algoritma
+class TugasLokasiRute {
+private:
+    std::string filePath;                                // Lokasi file penyimpanan (misal: "data/lokasi.txt")
+    std::vector<Lokasi> lokasiList;                      // Menyimpan daftar lokasi secara berurutan di memori
+    std::unordered_map<int, Lokasi> lokasiById;          // Pencarian cepat objek Lokasi berdasarkan ID
+    std::unordered_map<int, std::vector<int>> graph;     // Graph tak berarah (adjacency list): ID -> daftar ID tetangga
 
-// 1. BFS - MENCARI RUTE TERPENDEK
-
-void BFS() {
-    vector<vector<int>> graph(6);
-
-    graph[0] = {1, 2};
-    graph[1] = {0, 3, 4};
-    graph[2] = {0, 5};
-    graph[3] = {1};
-    graph[4] = {1};
-    graph[5] = {2};
-
-    cout << "\n===== DAFTAR LOKASI =====\n";
-
-    for (int i = 0; i < lokasi.size(); i++) {
-        cout << char('A' + i) << ". " << lokasi[i] << endl;
-    }
-
-    char awal, tujuan;
-
-    cout << "\nMasukkan kode lokasi awal: ";
-    cin >> awal;
-
-    cout << "Masukkan kode lokasi tujuan: ";
-    cin >> tujuan;
-
-    awal = toupper(static_cast<unsigned char>(awal));
-    tujuan = toupper(static_cast<unsigned char>(tujuan));
-
-    if (awal < 'A' || awal > 'F' ||
-        tujuan < 'A' || tujuan > 'F') {
-        cout << "Kode lokasi tidak valid!\n";
-        return;
-    }
-
-    int start = awal - 'A';
-    int finish = tujuan - 'A';
-
-    vector<bool> visited(6, false);
-    vector<int> parent(6, -1);
-
-    queue<int> q;
-
-    visited[start] = true;
-    q.push(start);
-
-    while (!q.empty()) {
-        int sekarang = q.front();
-        q.pop();
-
-        if (sekarang == finish) {
-            break;
+    // Menghapus spasi/whitespace berlebih di awal dan akhir string
+    static std::string trim(const std::string& s) {
+        size_t start = 0;
+        while (start < s.size() && std::isspace(static_cast<unsigned char>(s[start]))) {
+            ++start;
         }
+        size_t end = s.size();
+        while (end > start && std::isspace(static_cast<unsigned char>(s[end - 1]))) {
+            --end;
+        }
+        return s.substr(start, end - start);
+    }
 
-        for (int tetangga : graph[sekarang]) {
-            if (!visited[tetangga]) {
-                visited[tetangga] = true;
-                parent[tetangga] = sekarang;
-                q.push(tetangga);
+    // Mengubah seluruh karakter string menjadi huruf kecil agar perbandingan tidak case-sensitive
+    static std::string toLower(const std::string& s) {
+        std::string res = s;
+        for (char& c : res) {
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        }
+        return res;
+    }
+
+    // Memvalidasi bahwa string berisi angka bulat positif (> 0 dan muat di tipe int)
+    static bool parsePositiveInt(const std::string& s, int& outVal) {
+        if (s.empty()) return false;
+        for (char c : s) {
+            if (!std::isdigit(static_cast<unsigned char>(c))) return false;
+        }
+        try {
+            long long val = std::stoll(s);
+            if (val <= 0 || val > 2147483647LL) return false;
+            outVal = static_cast<int>(val);
+            return true;
+        } catch (...) {
+            return false;
+        }
+    }
+
+    // Memasukkan lokasi baru ke vector, map ID, dan mendaftarkan simpulnya di graph
+    void tambahLokasiInternal(int idVal, const std::string& namaVal) {
+        Lokasi item{idVal, namaVal};
+        lokasiList.push_back(item);
+        lokasiById[idVal] = item;
+        if (graph.find(idVal) == graph.end()) {
+            graph[idVal] = {}; // Inisialisasi daftar tetangga kosong untuk simpul baru
+        }
+    }
+
+    // Tahap Merge (penggabungan) pada Merge Sort: menggabungkan dua subarray terurut
+    std::vector<Lokasi> merge(
+        const std::vector<Lokasi>& kiri,
+        const std::vector<Lokasi>& kanan,
+        const std::string& kriteria
+    ) const {
+        std::vector<Lokasi> hasil;
+        hasil.reserve(kiri.size() + kanan.size());
+
+        size_t i = 0, j = 0;
+        // Bandingkan elemen terdepan dari kiri dan kanan sesuai kriteria ("id" atau "nama")
+        while (i < kiri.size() && j < kanan.size()) {
+            bool ambilKiri = (kriteria == "id")
+                                 ? (kiri[i].id <= kanan[j].id)
+                                 : (toLower(kiri[i].nama) <= toLower(kanan[j].nama));
+            if (ambilKiri) {
+                hasil.push_back(kiri[i++]);
+            } else {
+                hasil.push_back(kanan[j++]);
             }
         }
+
+        // Salin sisa elemen jika salah satu bagian sudah habis
+        while (i < kiri.size()) hasil.push_back(kiri[i++]);
+        while (j < kanan.size()) hasil.push_back(kanan[j++]);
+        return hasil;
     }
 
-    if (!visited[finish]) {
-        cout << "Rute tidak ditemukan!\n";
-        return;
+public:
+    // Konstruktor: menyimpan path file lalu langsung memuat data awal saat objek dibuat
+    explicit TugasLokasiRute(const std::string& path = "data/lokasi.txt") : filePath(path) {
+        muatLokasiAwal();
     }
 
-    vector<int> rute;
+    // Membaca data lokasi dari file teks dengan format "ID|Nama" dan memvalidasi tiap baris
+    void muatLokasiAwal() {
+        if (!fs::exists(filePath)) {
+            std::cout << "Peringatan: File '" << filePath << "' tidak ditemukan. Memulai dengan daftar kosong.\n";
+            return;
+        }
 
-    for (int v = finish; v != -1; v = parent[v]) {
-        rute.push_back(v);
-    }
+        std::ifstream file(filePath);
+        if (!file.is_open()) {
+            std::cout << "Peringatan: Gagal membuka '" << filePath << "'.\n";
+            return;
+        }
 
-    reverse(rute.begin(), rute.end());
+        std::string baris;
+        int noBaris = 0;
+        while (std::getline(file, baris)) {
+            ++noBaris;
+            std::string teks = trim(baris);
+            if (teks.empty()) continue; // Lewati baris kosong
 
-    cout << "\nRute terpendek:\n";
+            // Pastikan format tepat satu pemisah '|' (ID|Nama)
+            size_t delim = teks.find('|');
+            if (delim == std::string::npos || teks.find('|', delim + 1) != std::string::npos) {
+                std::cout << "Baris " << noBaris << " dilewati (format harus ID|Nama): " << teks << "\n";
+                continue;
+            }
 
-    for (int i = 0; i < rute.size(); i++) {
-        cout << lokasi[rute[i]];
+            std::string idStr = trim(teks.substr(0, delim));
+            std::string namaStr = trim(teks.substr(delim + 1));
 
-        if (i < rute.size() - 1) {
-            cout << " -> ";
+            int idVal = 0;
+            if (!parsePositiveInt(idStr, idVal)) {
+                std::cout << "Baris " << noBaris << " dilewati (ID harus bilangan bulat positif): " << teks << "\n";
+                continue;
+            }
+            if (lokasiById.find(idVal) != lokasiById.end()) {
+                std::cout << "Baris " << noBaris << " dilewati (ID duplikat " << idVal << "): " << teks << "\n";
+                continue;
+            }
+            if (namaStr.empty()) {
+                std::cout << "Baris " << noBaris << " dilewati (nama tidak boleh kosong): " << teks << "\n";
+                continue;
+            }
+
+            tambahLokasiInternal(idVal, namaStr);
         }
     }
 
-    cout << "\nJumlah sisi: " << rute.size() - 1 << endl;
-}
+    // Menyimpan seluruh daftar lokasi saat ini ke file teks (format "ID|Nama")
+    bool simpanLokasiKeFile(std::string& pesan) const {
+        fs::path p(filePath);
+        if (p.has_parent_path()) {
+            fs::create_directories(p.parent_path()); // Buat folder tujuan jika belum ada
+        }
+        std::ofstream out(filePath);
+        if (!out.is_open()) {
+            pesan = "Gagal menyimpan ke '" + filePath + "'.";
+            return false;
+        }
+        for (const auto& lok : lokasiList) {
+            out << lok.id << "|" << lok.nama << "\n";
+        }
+        pesan = "Daftar lokasi tersimpan ke '" + filePath + "'.";
+        return true;
+    }
 
-// 2. LINEAR SEARCH
+    // Mengembalikan referensi daftar lokasi yang tersimpan di memori
+    const std::vector<Lokasi>& getDaftarLokasi() const {
+        return lokasiList;
+    }
 
-void linearSearch() {
-    string cari;
-    bool ditemukan = false;
+    // Merge Sort (Divide and Conquer) untuk mengurutkan daftar lokasi berdasarkan "nama" atau "id"
+    std::vector<Lokasi> mergeSortLokasi(const std::vector<Lokasi>& items, const std::string& kriteria = "nama") const {
+        if (items.size() <= 1) return items; // Base case: 0 atau 1 elemen sudah terurut
+        size_t tengah = items.size() / 2;
+        // Bagi data menjadi bagian kiri dan kanan
+        std::vector<Lokasi> kiri(items.begin(), items.begin() + static_cast<long>(tengah));
+        std::vector<Lokasi> kanan(items.begin() + static_cast<long>(tengah), items.end());
+        // Urutkan masing-masing bagian secara rekursif lalu gabungkan
+        return merge(mergeSortLokasi(kiri, kriteria), mergeSortLokasi(kanan, kriteria), kriteria);
+    }
 
-    cout << "\n===== LINEAR SEARCH =====\n";
-    cout << "Masukkan nama lokasi: ";
-    getline(cin, cari);
+    // Linear Search: memeriksa lokasi satu per satu untuk mencocokkan kata kunci (case-insensitive & substring)
+    std::vector<Lokasi> linearSearchByName(const std::string& kataKunci, std::string& pesan) const {
+        if (lokasiList.empty()) {
+            pesan = "Daftar lokasi kosong.";
+            return {};
+        }
 
-    for (int i = 0; i < lokasi.size(); i++) {
-        if (hurufKecil(lokasi[i]) == hurufKecil(cari)) {
-            cout << "\nLokasi ditemukan!\n";
-            cout << "Nama: " << lokasi[i] << endl;
-            cout << "Indeks: " << i << endl;
-            ditemukan = true;
+        std::string query = toLower(trim(kataKunci));
+        if (query.empty()) {
+            pesan = "Kata kunci nama tidak boleh kosong.";
+            return {};
+        }
+
+        std::vector<Lokasi> hasil;
+        for (const auto& lok : lokasiList) {
+            // Cek apakah kata kunci muncul sebagai bagian dari nama lokasi
+            if (toLower(lok.nama).find(query) != std::string::npos) {
+                hasil.push_back(lok);
+            }
+        }
+
+        if (hasil.empty()) {
+            pesan = "Tidak ada lokasi dengan nama mengandung '" + trim(kataKunci) + "'.";
+            return {};
+        }
+
+        pesan = "Ditemukan " + std::to_string(hasil.size()) + " lokasi.";
+        return hasil;
+    }
+
+    // Tambah lokasi baru setelah melewati validasi ID positif, keunikan ID, dan nama tidak kosong
+    bool tambahLokasi(const std::string& idInput, const std::string& namaInput, std::string& pesan) {
+        std::string idBersih = trim(idInput);
+        std::string namaBersih = trim(namaInput);
+
+        int idVal = 0;
+        if (!parsePositiveInt(idBersih, idVal)) {
+            pesan = "Gagal: ID harus berupa bilangan bulat positif (> 0).";
+            return false;
+        }
+        if (lokasiById.find(idVal) != lokasiById.end()) {
+            pesan = "Gagal: ID " + std::to_string(idVal) + " sudah digunakan.";
+            return false;
+        }
+        if (namaBersih.empty()) {
+            pesan = "Gagal: Nama lokasi tidak boleh kosong.";
+            return false;
+        }
+
+        tambahLokasiInternal(idVal, namaBersih);
+        pesan = "Lokasi ditambahkan: [" + std::to_string(idVal) + "] " + namaBersih;
+        return true;
+    }
+
+    // Tambah jalur dua arah (undirected edge) antar dua gedung pada Graph
+    bool tambahJalur(const std::string& idAsalInput, const std::string& idTujuanInput, std::string& pesan) {
+        int asal = 0, tujuan = 0;
+        if (!parsePositiveInt(trim(idAsalInput), asal) || !parsePositiveInt(trim(idTujuanInput), tujuan)) {
+            pesan = "Gagal: ID asal dan tujuan harus berupa bilangan bulat positif.";
+            return false;
+        }
+        if (lokasiById.find(asal) == lokasiById.end() || lokasiById.find(tujuan) == lokasiById.end()) {
+            pesan = "Gagal: ID lokasi asal atau tujuan belum terdaftar.";
+            return false;
+        }
+        if (asal == tujuan) {
+            pesan = "Gagal: Jalur tidak boleh menuju lokasi yang sama (self-loop).";
+            return false;
+        }
+
+        // Hubungkan asal -> tujuan dan tujuan -> asal (hindari duplikasi sisi)
+        auto& adjAsal = graph[asal];
+        if (std::find(adjAsal.begin(), adjAsal.end(), tujuan) == adjAsal.end()) {
+            adjAsal.push_back(tujuan);
+        }
+        auto& adjTujuan = graph[tujuan];
+        if (std::find(adjTujuan.begin(), adjTujuan.end(), asal) == adjTujuan.end()) {
+            adjTujuan.push_back(asal);
+        }
+
+        pesan = "Jalur ditambahkan: [" + std::to_string(asal) + "] " + lokasiById[asal].nama +
+                " <-> [" + std::to_string(tujuan) + "] " + lokasiById[tujuan].nama;
+        return true;
+    }
+
+    // BFS (Breadth-First Search) + Queue untuk mencari rute dengan jumlah langkah paling sedikit
+    bool bfsRuteTerpendek(
+        const std::string& idAsalInput,
+        const std::string& idTujuanInput,
+        std::vector<Lokasi>& outRute,
+        std::string& pesan
+    ) const {
+        outRute.clear();
+        int asal = 0, tujuan = 0;
+        if (!parsePositiveInt(trim(idAsalInput), asal) || !parsePositiveInt(trim(idTujuanInput), tujuan)) {
+            pesan = "Gagal: ID asal dan tujuan harus berupa bilangan bulat positif.";
+            return false;
+        }
+        if (lokasiById.find(asal) == lokasiById.end() || lokasiById.find(tujuan) == lokasiById.end()) {
+            pesan = "Gagal: ID lokasi asal atau tujuan tidak ditemukan.";
+            return false;
+        }
+        if (asal == tujuan) {
+            outRute.push_back(lokasiById.at(asal));
+            pesan = "Lokasi asal sama dengan tujuan (0 langkah).";
+            return true;
+        }
+
+        std::unordered_set<int> visited;  // Menandai simpul yang sudah masuk antrean/dikunjungi
+        std::unordered_map<int, int> parent; // Menyimpan simpul sebelumnya untuk merekonstruksi jalur
+        std::queue<int> q;                // Antrean traversal BFS level demi level
+
+        visited.insert(asal);
+        parent[asal] = -1;
+        q.push(asal);
+        bool ketemu = false;
+
+        while (!q.empty()) {
+            int sekarang = q.front();
+            q.pop();
+
+            if (sekarang == tujuan) {
+                ketemu = true;
+                break; // Jalur pertama yang mencapai tujuan pada graf tak berbobot adalah yang terpendek
+            }
+
+            auto it = graph.find(sekarang);
+            if (it != graph.end()) {
+                for (int tetangga : it->second) {
+                    if (visited.find(tetangga) == visited.end()) {
+                        visited.insert(tetangga);
+                        parent[tetangga] = sekarang;
+                        q.push(tetangga);
+                    }
+                }
+            }
+        }
+
+        if (!ketemu) {
+            pesan = "Tidak ada rute yang menghubungkan lokasi asal ke tujuan.";
+            return false;
+        }
+
+        // Susun ulang rute dari simpul tujuan mundur ke simpul asal, lalu balik urutannya
+        std::vector<int> jalurId;
+        for (int curr = tujuan; curr != -1; curr = parent[curr]) {
+            jalurId.push_back(curr);
+        }
+        std::reverse(jalurId.begin(), jalurId.end());
+
+        for (int id : jalurId) {
+            outRute.push_back(lokasiById.at(id));
+        }
+
+        pesan = "Rute terpendek ditemukan (" + std::to_string(outRute.size() - 1) + " langkah).";
+        return true;
+    }
+};
+
+// Loop menu interaktif di terminal untuk menjalankan fitur-fitur aplikasi
+void menuUtama(TugasLokasiRute& app) {
+    while (true) {
+        std::cout << "\n=== TUGAS JEM'S RICHES FELY (SI2512005) ===\n"
+                  << "1. Tampilkan daftar lokasi terurut (Merge Sort)\n"
+                  << "2. Cari lokasi berdasarkan nama (Linear Search)\n"
+                  << "3. Tambah lokasi baru\n"
+                  << "4. Tambah jalur penghubung (Graph)\n"
+                  << "5. Cari rute terpendek antar gedung (BFS + Queue)\n"
+                  << "6. Simpan daftar lokasi ke data/lokasi.txt\n"
+                  << "0. Keluar\n"
+                  << "Pilih menu: ";
+
+        std::string pilih;
+        if (!std::getline(std::cin, pilih)) break;
+
+        std::string pesan;
+        if (pilih == "1") {
+            // Menu 1: Urutkan lokasi berdasarkan 'nama' (default) atau 'id' dengan Merge Sort
+            std::cout << "Kriteria urut ('nama' / 'id'): ";
+            std::string kriteria;
+            std::getline(std::cin, kriteria);
+            if (kriteria != "id") kriteria = "nama";
+
+            auto terurut = app.mergeSortLokasi(app.getDaftarLokasi(), kriteria);
+            if (terurut.empty()) {
+                std::cout << "Daftar lokasi kosong.\n";
+            } else {
+                for (const auto& lok : terurut) {
+                    std::cout << " - [" << lok.id << "] " << lok.nama << "\n";
+                }
+            }
+        } else if (pilih == "2") {
+            // Menu 2: Cari lokasi berdasarkan nama/kata kunci menggunakan Linear Search
+            std::cout << "Masukkan nama/kata kunci lokasi: ";
+            std::string nama;
+            std::getline(std::cin, nama);
+            auto hasil = app.linearSearchByName(nama, pesan);
+            std::cout << pesan << "\n";
+            for (const auto& lok : hasil) {
+                std::cout << " - [" << lok.id << "] " << lok.nama << "\n";
+            }
+        } else if (pilih == "3") {
+            // Menu 3: Tambah lokasi baru ke daftar dan graph
+            std::cout << "Masukkan ID lokasi (> 0): ";
+            std::string idStr, namaStr;
+            std::getline(std::cin, idStr);
+            std::cout << "Masukkan nama lokasi: ";
+            std::getline(std::cin, namaStr);
+            app.tambahLokasi(idStr, namaStr, pesan);
+            std::cout << pesan << "\n";
+        } else if (pilih == "4") {
+            // Menu 4: Tambah jalur penghubung antar gedung pada graph
+            std::cout << "Masukkan ID lokasi asal: ";
+            std::string asalStr, tujuanStr;
+            std::getline(std::cin, asalStr);
+            std::cout << "Masukkan ID lokasi tujuan: ";
+            std::getline(std::cin, tujuanStr);
+            app.tambahJalur(asalStr, tujuanStr, pesan);
+            std::cout << pesan << "\n";
+        } else if (pilih == "5") {
+            // Menu 5: Cari rute terpendek menggunakan BFS + Queue
+            std::cout << "Masukkan ID gedung asal: ";
+            std::string asalStr, tujuanStr;
+            std::getline(std::cin, asalStr);
+            std::cout << "Masukkan ID gedung tujuan: ";
+            std::getline(std::cin, tujuanStr);
+            std::vector<Lokasi> rute;
+            if (app.bfsRuteTerpendek(asalStr, tujuanStr, rute, pesan)) {
+                std::cout << pesan << "\n";
+                for (size_t i = 0; i < rute.size(); ++i) {
+                    std::cout << rute[i].nama << " (" << rute[i].id << ")";
+                    if (i + 1 < rute.size()) std::cout << " -> ";
+                }
+                std::cout << "\n";
+            } else {
+                std::cout << pesan << "\n";
+            }
+        } else if (pilih == "6") {
+            // Menu 6: Simpan daftar lokasi ke file
+            app.simpanLokasiKeFile(pesan);
+            std::cout << pesan << "\n";
+        } else if (pilih == "0") {
+            // Menu 0: Keluar dari program
+            std::cout << "Keluar.\n";
             break;
-        }
-    }
-
-    if (!ditemukan) {
-        cout << "Lokasi tidak ditemukan!\n";
-    }
-}
-
-// 3. BINARY SEARCH
-
-void binarySearch() {
-    vector<string> data = lokasi;
-
-    sort(data.begin(), data.end(),
-        [](string a, string b) {
-            return hurufKecil(a) < hurufKecil(b);
-        });
-
-    string cari;
-
-    cout << "\n===== BINARY SEARCH =====\n";
-    cout << "Masukkan nama lokasi: ";
-    getline(cin, cari);
-
-    int kiri = 0;
-    int kanan = data.size() - 1;
-    int hasil = -1;
-
-    while (kiri <= kanan) {
-        int tengah = kiri + (kanan - kiri) / 2;
-
-        string nilai = hurufKecil(data[tengah]);
-        string target = hurufKecil(cari);
-
-        if (nilai == target) {
-            hasil = tengah;
-            break;
-        } else if (nilai < target) {
-            kiri = tengah + 1;
         } else {
-            kanan = tengah - 1;
+            std::cout << "Pilihan tidak valid.\n";
         }
     }
-
-    if (hasil != -1) {
-        cout << "Lokasi ditemukan: " << data[hasil] << endl;
-        cout << "Indeks data terurut: " << hasil << endl;
-    } else {
-        cout << "Lokasi tidak ditemukan!\n";
-    }
 }
 
-// 4. MERGE SORT
-
-void merge(vector<string>& data, int kiri,
-           int tengah, int kanan) {
-
-    vector<string> L, R;
-
-    for (int i = kiri; i <= tengah; i++) {
-        L.push_back(data[i]);
-    }
-
-    for (int i = tengah + 1; i <= kanan; i++) {
-        R.push_back(data[i]);
-    }
-
-    int i = 0, j = 0, k = kiri;
-
-    while (i < L.size() && j < R.size()) {
-        if (hurufKecil(L[i]) <= hurufKecil(R[j])) {
-            data[k++] = L[i++];
-        } else {
-            data[k++] = R[j++];
-        }
-    }
-
-    while (i < L.size()) {
-        data[k++] = L[i++];
-    }
-
-    while (j < R.size()) {
-        data[k++] = R[j++];
-    }
-}
-
-void mergeSort(vector<string>& data, int kiri, int kanan) {
-    if (kiri < kanan) {
-        int tengah = kiri + (kanan - kiri) / 2;
-
-        mergeSort(data, kiri, tengah);
-        mergeSort(data, tengah + 1, kanan);
-
-        merge(data, kiri, tengah, kanan);
-    }
-}
-
-void jalankanMergeSort() {
-    vector<string> data = lokasi;
-
-    cout << "\n===== MERGE SORT =====\n";
-
-    cout << "Sebelum diurutkan:\n";
-
-    for (string nama : data) {
-        cout << nama << endl;
-    }
-
-    mergeSort(data, 0, data.size() - 1);
-
-    cout << "\nSetelah diurutkan A-Z:\n";
-
-    for (string nama : data) {
-        cout << nama << endl;
-    }
-}
-
-// 5. INSERTION SORT
-
-void insertionSort(vector<string>& data) {
-    for (int i = 1; i < data.size(); i++) {
-        string key = data[i];
-        int j = i - 1;
-
-        while (j >= 0 &&
-            hurufKecil(data[j]) > hurufKecil(key)) {
-            data[j + 1] = data[j];
-            j--;
-        }
-
-        data[j + 1] = key;
-    }
-}
-
-void jalankanInsertionSort() {
-    vector<string> data = lokasi;
-
-    insertionSort(data);
-
-    cout << "\n===== INSERTION SORT =====\n";
-
-    for (string nama : data) {
-        cout << nama << endl;
-    }
-}
-
-// 6. ANALISIS BIG-O
-
-void analisisBigO() {
-    cout << "\n========== ANALISIS BIG-O ==========\n";
-
-    cout << "\n1. BFS";
-    cout << "\nWaktu : O(V + E)";
-    cout << "\nRuang tambahan : O(V)";
-    cout << "\nPenyimpanan Graph : O(V + E)\n";
-
-    cout << "\n2. Linear Search";
-    cout << "\nBest : O(1)";
-    cout << "\nAverage : O(n)";
-    cout << "\nWorst : O(n)";
-    cout << "\nRuang : O(1)\n";
-
-    cout << "\n3. Binary Search";
-    cout << "\nBest : O(1)";
-    cout << "\nAverage : O(log n)";
-    cout << "\nWorst : O(log n)";
-    cout << "\nRuang : O(1)";
-    cout << "\nCatatan: data harus terurut.\n";
-
-    cout << "\n4. Merge Sort";
-    cout << "\nBest : O(n log n)";
-    cout << "\nAverage : O(n log n)";
-    cout << "\nWorst : O(n log n)";
-    cout << "\nRuang : O(n)\n";
-
-    cout << "\n5. Insertion Sort";
-    cout << "\nBest : O(n)";
-    cout << "\nAverage : O(n^2)";
-    cout << "\nWorst : O(n^2)";
-    cout << "\nRuang : O(1)\n";
-
-    cout << "\n========== PERBANDINGAN ==========\n";
-
-    cout << "\nBFS:";
-    cout << "\nMencari rute terpendek pada graf tidak berbobot.\n";
-
-    cout << "\nLinear Search:";
-    cout << "\nMencari nama satu per satu tanpa mengurutkan data.\n";
-
-    cout << "\nBinary Search:";
-    cout << "\nLebih cepat, tetapi data harus terurut.\n";
-
-    cout << "\nMerge Sort:";
-    cout << "\nEfisien untuk mengurutkan data besar.\n";
-
-    cout << "\nInsertion Sort:";
-    cout << "\nSederhana dan cocok untuk data kecil.\n";
-
-    cout << "\nAlternatif BFS:";
-    cout << "\nDijkstra digunakan untuk graf berbobot.\n";
-}
-
-// PROGRAM UTAMA
-
+// Titik masuk program: menyiapkan folder/file awal lalu menjalankan aplikasi
 int main() {
-    int pilihan;
+    fs::create_directories("data");
+    std::string pathFile = "data/lokasi.txt";
 
-    do {
-        cout << "\n====================================\n";
-        cout << "       PROGRAM ALGORITMA C++\n";
-        cout << "====================================\n";
+    // Buat data awal (seed) jika file lokasi.txt belum tersedia
+    if (!fs::exists(pathFile)) {
+        std::ofstream seed(pathFile);
+        seed << "101|Gerbang Utama\n"
+             << "102|Rektorat\n"
+             << "103|Perpustakaan\n"
+             << "104|FIKOM\n"
+             << "105|Laboratorium Komputer\n";
+    }
 
-        cout << "1. BFS - Rute Terpendek\n";
-        cout << "2. Linear Search - Cari Lokasi\n";
-        cout << "3. Binary Search - Cari Lokasi\n";
-        cout << "4. Merge Sort - Urutkan Lokasi\n";
-        cout << "5. Insertion Sort - Urutkan Lokasi\n";
-        cout << "6. Analisis Big-O dan Perbandingan\n";
-        cout << "0. Keluar\n";
-
-        cout << "====================================\n";
-        cout << "Pilih menu: ";
-
-        if (!(cin >> pilihan)) {
-            cout << "Input harus berupa angka!\n";
-            cin.clear();
-            cin.ignore(numeric_limits<streamsize>::max(), '\n');
-            continue;
-        }
-
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-
-        switch (pilihan) {
-            case 1:
-                BFS();
-                break;
-
-            case 2:
-                linearSearch();
-                break;
-
-            case 3:
-                binarySearch();
-                break;
-
-            case 4:
-                jalankanMergeSort();
-                break;
-
-            case 5:
-                jalankanInsertionSort();
-                break;
-
-            case 6:
-                analisisBigO();
-                break;
-
-            case 0:
-                cout << "Program selesai. Terima kasih!\n";
-                break;
-
-            default:
-                cout << "Pilihan tidak tersedia!\n";
-        }
-
-    } while (pilihan != 0);
-
+    TugasLokasiRute app(pathFile);
+    menuUtama(app);
     return 0;
 }
