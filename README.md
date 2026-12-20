@@ -1,6 +1,6 @@
 # Sistem Navigasi Gedung Kampus (Kelompok 01)
 
-Aplikasi CLI berbasis C++ untuk mencari lokasi gedung dan rute terpendek di lingkungan kampus dengan mengintegrasikan **Graph**, **Queue (Linked List)**, dan **Binary Search Tree (BST)**. Proyek ini disusun untuk UAS mata kuliah **Struktur Data (SI23110)**, Prodi S1 Sistem Informasi, Universitas Mega Buana Palopo[cite: 1, 6, 9].
+Aplikasi CLI berbasis C++ untuk mencari lokasi gedung dan rute terpendek di lingkungan kampus dengan mengintegrasikan **Graph**, **Queue (Linked List)**, dan **Binary Search Tree (BST)**. Proyek ini disusun untuk UAS mata kuliah **Struktur Data (SI23110)**, Prodi S1 Sistem Informasi, Universitas Mega Buana Palopo.
 
 ## Identitas Kelompok
 - Kelompok: Kelompok 01
@@ -31,19 +31,20 @@ Setiap anggota menulis dan meninjau bagian laporan yang sesuai dengan modulnya. 
 
 4. Tinjau dan gabungkan pull request dengan tetap menjaga atribusi. Jika tidak mendapat akses Write, gunakan fork dan pull request. Jangan berbagi akun atau membuat commit atas nama orang lain.
 
-## Fitur Aplikasi (Target Proyek)
-- Menampilkan daftar lokasi kampus terurut
+## Fitur Aplikasi
+- Menampilkan daftar lokasi kampus
 - Mencari lokasi berdasarkan ID (BST) atau nama
 - Mencari rute terpendek antar gedung (BFS)
+- Mengurutkan lokasi berdasarkan nama (Merge Sort)
 - Menambah lokasi baru dan jalur penghubung
 - Validasi input tidak valid dan kondisi batas
 
-Status saat ini: CLI memuat dan menampilkan data lokasi, mencari lokasi berdasarkan ID (BST) atau nama (Linear Search), mencari rute terpendek pada Graph tidak berbobot menggunakan Queue, dan mengurutkan lokasi berdasarkan nama (Merge Sort). Jalur dapat ditambahkan dari menu dan hanya berlaku selama sesi berjalan; data jalur belum disimpan. Penambahan atau penghapusan lokasi masih menunggu integrasi.
+Status saat ini: CLI memuat dan menampilkan data lokasi, mencari lokasi berdasarkan ID (BST) atau nama (Linear Search), mencari rute terpendek pada Graph tidak berbobot menggunakan Queue, mengurutkan lokasi berdasarkan nama (Merge Sort), serta menambahkan lokasi dan jalur dari menu. Lokasi dan jalur yang ditambahkan hanya berlaku selama sesi berjalan dan belum disimpan ke file. Penghapusan lokasi belum tersedia melalui menu.
 
-Data awal disimpan di `data/lokasi.txt`, satu lokasi per baris dengan format `ID|Nama`, misalnya `101|Gerbang Utama`. ID harus positif dan unik.
+Data awal disimpan di `data/lokasi.txt`, satu lokasi per baris dengan format `ID|Nama`, misalnya `101|Gerbang Utama`. ID harus positif dan unik, nama tidak boleh kosong, dan karakter `|` tidak boleh digunakan dalam nama.
 
 ## Struktur Data & Algoritma
-- **Struktur Data:** Queue (Linked List), Graph (Adjacency List), Binary Search Tree (BST)[cite: 4, 9]
+- **Struktur Data:** Queue (Linked List), Graph (Adjacency List), Binary Search Tree (BST)
 - **Algoritma:** BFS untuk rute, pencarian ID menggunakan BST, Linear Search untuk nama, dan Merge Sort untuk pengurutan.
 
 ### Analisis Kompleksitas
@@ -94,8 +95,11 @@ Di PowerShell Windows, jalankan hasil kompilasi dengan `.\scenario-tests.exe`. J
 | 15 | BFS menangani lokasi awal sama dengan tujuan | Lulus |
 | 16 | BFS menangani lokasi yang tidak terhubung | Lulus |
 | 17 | BFS menolak ID lokasi yang tidak dikenal | Lulus |
+| 18 | Lokasi baru ditambahkan ke BST dan Graph | Lulus |
+| 19 | Lokasi dengan ID atau nama tidak valid ditolak | Lulus |
+| 20 | ID lokasi duplikat ditolak tanpa mengubah data | Lulus |
 
-Hasil eksekusi otomatis: **17 lulus, 0 gagal**. Smoke test CLI tambahan juga lulus untuk input menu nonangka/tidak tersedia, ID nol/tidak dikenal, nama tidak ditemukan, jalur ke lokasi yang sama/tidak dikenal, jalur duplikat, serta rute BFS setelah jalur valid ditambahkan.
+Hasil eksekusi otomatis: **20 lulus, 0 gagal**. Smoke test CLI tambahan juga mencakup input menu nonangka/tidak tersedia, ID nol/tidak dikenal, nama tidak ditemukan, jalur ke lokasi yang sama/tidak dikenal, jalur duplikat, serta rute BFS setelah jalur valid ditambahkan. Jalankan kembali tes setelah perubahan kode; hasil pada tabel ini harus sesuai dengan hasil aktual.
 
 ## Persyaratan Perangkat Lunak
 - Compiler C++ (misalnya `g++` / MinGW / MSYS2 UCRT64)
@@ -105,6 +109,17 @@ Hasil eksekusi otomatis: **17 lulus, 0 gagal**. Smoke test CLI tambahan juga lul
 Jalankan perintah dari direktori utama repository:
 
 ```bash
-g++ -std=c++17 -Iinclude src/*.cpp -o navigasi_kampus
+g++ -std=c++17 -Wall -Wextra -pedantic -Iinclude src/main.cpp src/algoritma.cpp src/data_loader.cpp src/graph.cpp src/queue.cpp src/bst.cpp src/campus_manager.cpp -o navigasi_kampus
 ./navigasi_kampus
 ```
+
+Di PowerShell Windows, gunakan path dan executable berikut:
+
+```powershell
+g++ -std=c++17 -Wall -Wextra -pedantic -Iinclude src\main.cpp src\algoritma.cpp src\data_loader.cpp src\graph.cpp src\queue.cpp src\bst.cpp src\campus_manager.cpp -o navigasi_kampus.exe
+.\navigasi_kampus.exe
+```
+
+## Dokumen Pengumpulan
+
+Draf laporan Word yang masih perlu ditinjau tersedia di [docs/Laporan_Proyek.docx](docs/Laporan_Proyek.docx). Isi bagian bertanda `[ISI]`, tambahkan screenshot asli, verifikasi kontribusi dan referensi, lalu ekspor versi final ke PDF sesuai modul. Bahan presentasi dan screenshot aplikasi belum disertakan dalam repository ini.

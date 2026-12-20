@@ -1,4 +1,5 @@
 #include "algoritma.h"
+#include "campus_manager.h"
 #include "data_loader.h"
 #include "graph.h"
 
@@ -237,6 +238,38 @@ bool testBfsRejectsUnknownLocation() {
         route.empty();
 }
 
+bool testCampusManagerAddsLocationToBothStructures() {
+    CampusManager manager;
+    manager.buildFromLocations(sampleLocations());
+
+    const Location addedLocation{106, "Kantin"};
+    return manager.addLocation(addedLocation) &&
+        manager.findLocationById(106) != nullptr &&
+        manager.findLocationById(106)->name == "Kantin" &&
+        manager.graph().hasLocation(106);
+}
+
+bool testCampusManagerRejectsInvalidLocation() {
+    CampusManager manager;
+    manager.buildFromLocations(sampleLocations());
+
+    return !manager.addLocation({0, "Lokasi tanpa ID"}) &&
+        !manager.addLocation({-1, "Lokasi dengan ID negatif"}) &&
+        !manager.addLocation({106, "   "}) &&
+        !manager.graph().hasLocation(106) &&
+        manager.findLocationById(106) == nullptr;
+}
+
+bool testCampusManagerRejectsDuplicateLocationId() {
+    CampusManager manager;
+    manager.buildFromLocations(sampleLocations());
+
+    return !manager.addLocation({101, "Nama berbeda"}) &&
+        manager.findLocationById(101) != nullptr &&
+        manager.findLocationById(101)->name == "Gerbang Utama" &&
+        !manager.graph().hasLocation(999);
+}
+
 void recordResult(
     const char* name,
     bool passed,
@@ -357,6 +390,24 @@ int main() {
     recordResult(
         "BFS menolak ID lokasi yang tidak dikenal",
         testBfsRejectsUnknownLocation(),
+        passedCount,
+        failedCount
+    );
+    recordResult(
+        "lokasi baru ditambahkan ke BST dan Graph",
+        testCampusManagerAddsLocationToBothStructures(),
+        passedCount,
+        failedCount
+    );
+    recordResult(
+        "lokasi dengan ID atau nama tidak valid ditolak",
+        testCampusManagerRejectsInvalidLocation(),
+        passedCount,
+        failedCount
+    );
+    recordResult(
+        "ID lokasi duplikat ditolak tanpa mengubah data",
+        testCampusManagerRejectsDuplicateLocationId(),
         passedCount,
         failedCount
     );
